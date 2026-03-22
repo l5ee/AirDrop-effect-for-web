@@ -447,7 +447,10 @@
 
         <div class="buttons-row">
             <button id="playBtn" class="primary">▶ 播放</button>
-            <button id="recordBtn" class="danger">⏺ 录制</button>
+            <button id="recordBtn" class="danger">⏺ 录像</button>
+            <button id="shotBtn" style="background: rgba(48, 209, 88, 0.8); border-color: rgba(48, 209, 88, 1);">📷 截图</button>
+        </div>
+        <div class="buttons-row">
             <button id="resetBtn">⟲ 重置</button>
             <button id="defaultBtn">↺ 默认</button>
         </div>
@@ -918,6 +921,28 @@
         document.getElementById('recordBtn').addEventListener('click', () => {
             if (isRecording) stopRecording();
             else startRecording();
+        });
+
+        // Screenshot Logic
+        document.getElementById('shotBtn').addEventListener('click', () => {
+            if (isPlaying) togglePlay(); // 自动暂停，方便抓拍
+            
+            // 确保渲染最新一帧数据到 canvas buffer 中
+            drawScene(t); 
+            
+            canvas.toBlob((blob) => {
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.style.display = 'none';
+                a.href = url;
+                a.download = `airdrop_shot_${Date.now()}.png`;
+                document.body.appendChild(a);
+                a.click();
+                setTimeout(() => {
+                    document.body.removeChild(a);
+                    window.URL.revokeObjectURL(url);
+                }, 100);
+            }, 'image/png');
         });
 
         document.getElementById('playBtn').addEventListener('click', togglePlay);
