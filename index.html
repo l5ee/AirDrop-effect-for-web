@@ -623,9 +623,10 @@
         const canvas = document.getElementById('glcanvas');
         const gl = canvas.getContext('webgl2');
         if (!gl) alert("浏览器不支持 WebGL 2.0");
-        
-        canvas.width = 375 * window.devicePixelRatio;
-        canvas.height = 812 * window.devicePixelRatio;
+        // 强制 3 倍物理分辨率 (1125 x 2436)
+        const DPR = 3; 
+        canvas.width = 375 * DPR;
+        canvas.height = 812 * DPR;
         gl.viewport(0, 0, canvas.width, canvas.height);
 
         function createShader(gl, type, source) {
@@ -757,8 +758,10 @@
 
         function applyImageToTexture(imgSource) {
             const tempCanvas = document.createElement('canvas');
-            tempCanvas.width = 375 * window.devicePixelRatio;
-            tempCanvas.height = 812 * window.devicePixelRatio;
+            // 强制 3 倍物理分辨率 (1125 x 2436) 保持画质
+            const DPR = 3;
+            tempCanvas.width = 375 * DPR;
+            tempCanvas.height = 812 * DPR;
             const ctx = tempCanvas.getContext('2d');
             
             const targetRatio = tempCanvas.width / tempCanvas.height;
@@ -850,11 +853,22 @@
             
             const stream = canvas.captureStream(60); // 60 FPS
             
+            // 极致画质配置: 50 Mbps 码率
+            const options = { 
+                mimeType: 'video/webm; codecs=vp9',
+                videoBitsPerSecond: 50000000 
+            };
+            
             try {
-                mediaRecorder = new MediaRecorder(stream, { mimeType: 'video/webm; codecs=vp9' });
+                mediaRecorder = new MediaRecorder(stream, options);
             } catch (e) {
-                // Fallback for Safari which might not support vp9/webm out of the box
-                mediaRecorder = new MediaRecorder(stream);
+                // Fallback for Safari / unsupported vp9
+                try {
+                    mediaRecorder = new MediaRecorder(stream, { videoBitsPerSecond: 50000000 });
+                } catch (e2) {
+                    // Absolute fallback
+                    mediaRecorder = new MediaRecorder(stream);
+                }
             }
             
             recordedChunks = [];
