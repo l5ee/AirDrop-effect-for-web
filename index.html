@@ -139,6 +139,36 @@
             border-radius: 2px;
         }
 
+        /* 颜色选择器 */
+        .color-picker-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.8);
+            margin-bottom: 4px;
+        }
+
+        input[type="color"] {
+            -webkit-appearance: none;
+            border: none;
+            width: 28px;
+            height: 28px;
+            border-radius: 6px;
+            cursor: pointer;
+            padding: 0;
+            background: none;
+        }
+        
+        input[type="color"]::-webkit-color-swatch-wrapper {
+            padding: 0;
+        }
+        
+        input[type="color"]::-webkit-color-swatch {
+            border: 1px solid rgba(255,255,255,0.3);
+            border-radius: 6px;
+        }
+
         /* 开关 Switch */
         .switch {
             position: relative;
@@ -351,12 +381,15 @@
             <input type="range" id="blur" min="0.0" max="3.0" step="0.1" value="1.0">
         </div>
 
-        <div class="control-group">
-            <div class="control-header">
-                <span>冲击波纹强度</span>
-                <span id="bangVal">1.0</span>
-            </div>
-            <input type="range" id="bang" min="0.0" max="3.0" step="0.1" value="1.0">
+        <div style="height: 1px; background: rgba(255,255,255,0.1); margin: 8px 0;"></div>
+
+        <div class="color-picker-row">
+            <span>光晕起始颜色</span>
+            <input type="color" id="glowColorA" value="#FFCC00">
+        </div>
+        <div class="color-picker-row">
+            <span>光晕终止颜色</span>
+            <input type="color" id="glowColorB" value="#FF3300">
         </div>
 
         <div class="control-group">
@@ -367,12 +400,34 @@
             <input type="range" id="yellow" min="0.0" max="3.0" step="0.1" value="1.0">
         </div>
 
+        <div style="height: 1px; background: rgba(255,255,255,0.1); margin: 8px 0;"></div>
+
+        <div class="color-picker-row">
+            <span>中心光斑颜色</span>
+            <input type="color" id="spotColor" value="#FFFFFF">
+        </div>
+
         <div class="control-group">
             <div class="control-header">
                 <span>中心高光白斑强度</span>
                 <span id="whiteVal">1.0</span>
             </div>
             <input type="range" id="white" min="0.0" max="3.0" step="0.1" value="1.0">
+        </div>
+
+        <div style="height: 1px; background: rgba(255,255,255,0.1); margin: 8px 0;"></div>
+
+        <div class="color-picker-row">
+            <span>冲击波纹颜色</span>
+            <input type="color" id="bangColor" value="#FFFFFF">
+        </div>
+
+        <div class="control-group">
+            <div class="control-header">
+                <span>冲击波纹强度</span>
+                <span id="bangVal">1.0</span>
+            </div>
+            <input type="range" id="bang" min="0.0" max="3.0" step="0.1" value="1.0">
         </div>
 
         <div class="buttons-row">
@@ -413,6 +468,12 @@
         uniform float u_yellowIntensity;
         uniform float u_whiteIntensity;
         
+        // Colors
+        uniform vec3 u_glowColorA;
+        uniform vec3 u_glowColorB;
+        uniform vec3 u_spotColor;
+        uniform vec3 u_bangColor;
+
         // Helper function to sample texture with inverse Y transformation
         vec4 sampleTex(vec2 sample_uv, bool fY) {
             vec2 final_uv = sample_uv;
@@ -483,7 +544,15 @@
             vec2 uv_stretch_bang = uv_stretch + bang_offset * u_bangIntensity;
             color = sampleTex(uv_stretch_bang, flipY);
             
-            color += bang_d * 500.0 * smoothstep(1.05, 1.1, t) * u_bangIntensity;
+            // Add blast glow with custom color and chromatic aberration
+            vec3 bangGlow = u_bangColor * bang_d * 500.0 * smoothstep(1.05, 1.1, t);
+            
+            // Chromatic aberration at shockwave edge
+            float chromatic = bang_d * 0.003;
+            color.r += sampleTex(uv_stretch_bang + vec2(chromatic, 0.0), flipY).r * bang_d * 50.0;
+            color.b += sampleTex(uv_stretch_bang - vec2(chromatic, 0.0), flipY).b * bang_d * 50.0;
+            
+            color += vec4(bangGlow * u_bangIntensity, 0.0);
             
             // Blur
             float Pi = 6.28318530718 * 2.0;
@@ -508,20 +577,24 @@
             uv_mod.x *= viewSize.x / viewSize.y;
             uv_mod.x += x_offset; // Replaced -0.1
             
-            // Yellow blob
+            // Yellow blob (gradient flight glow)
             vec2 lighten_uv = vec2(uv_mod.x * 0.65, uv_mod.y - t + 0.5);
             float d_val = smoothstep(0.0, 0.6, 0.1 / length(lighten_uv) - uv_y_dynamic_island_offset) * 0.25;
             float t_smooth = smoothstep(0.0, 0.3, t);
             d_val *= t_smooth;
-            color = color + vec4(color.r * d_val, color.g * d_val, 0.0, 1.0) * u_yellowIntensity;
             
-            // White blob
+            vec3 glowColor = mix(u_glowColorA, u_glowColorB, smoothstep(0.0, 1.0, t));
+            color = color + vec4(color.rgb * d_val * glowColor, 1.0) * u_yellowIntensity;
+            
+            // White blob (Center highlight spot)
             vec2 lighten2_uv = vec2(uv_mod.x * 0.4, uv_mod.y - uv_y_dynamic_island_offset);
             float d2 = smoothstep(0.0, 0.5, pow(1.0 - length(lighten2_uv), 28.0)) * 0.5;
             float t2_smooth = smoothstep(0.0, 1.0, t2) * 1.0;
             d2 *= t2_smooth;
             d2 *= smoothstep(1.13, 1.0, t);
-            color = vec4(color.rgb * (1.0 - d2 * u_whiteIntensity), 1.0) + vec4(vec3(d2) * u_whiteIntensity, 1.0);
+            
+            color = vec4(color.rgb * (1.0 - d2 * u_whiteIntensity), 1.0) 
+                  + vec4(u_spotColor * d2 * u_whiteIntensity, 1.0);
             
             // ============== END APPLE ORIGINAL MATH ============== //
             
@@ -580,6 +653,11 @@
             bangInt: gl.getUniformLocation(program, "u_bangIntensity"),
             yellowInt: gl.getUniformLocation(program, "u_yellowIntensity"),
             whiteInt: gl.getUniformLocation(program, "u_whiteIntensity"),
+            
+            glowColorA: gl.getUniformLocation(program, "u_glowColorA"),
+            glowColorB: gl.getUniformLocation(program, "u_glowColorB"),
+            spotColor: gl.getUniformLocation(program, "u_spotColor"),
+            bangColor: gl.getUniformLocation(program, "u_bangColor"),
         };
         gl.uniform2f(uniforms.viewSize, canvas.width, canvas.height);
 
@@ -593,8 +671,18 @@
             speed: 1.0,
             offsetX: 0.5,
             offsetY: 0.96,
-            blur: 1.0, bang: 1.0, yellow: 1.0, white: 1.0
+            blur: 1.0, bang: 1.0, yellow: 1.0, white: 1.0,
+            glowColorA: '#FFCC00',
+            glowColorB: '#FF3300',
+            spotColor: '#FFFFFF',
+            bangColor: '#FFFFFF'
         };
+
+        // HEX to normalized RGB [0...1] mapping
+        function hexToRgb(hex) {
+            let r = parseInt(hex.slice(1, 3), 16), g = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16);
+            return [r / 255.0, g / 255.0, b / 255.0];
+        }
 
         function updateUniforms() {
             gl.uniform2f(uniforms.focalPoint, params.offsetX, params.offsetY);
@@ -602,6 +690,15 @@
             gl.uniform1f(uniforms.bangInt, params.bang);
             gl.uniform1f(uniforms.yellowInt, params.yellow);
             gl.uniform1f(uniforms.whiteInt, params.white);
+            
+            const gA = hexToRgb(params.glowColorA);
+            gl.uniform3f(uniforms.glowColorA, gA[0], gA[1], gA[2]);
+            const gB = hexToRgb(params.glowColorB);
+            gl.uniform3f(uniforms.glowColorB, gB[0], gB[1], gB[2]);
+            const sp = hexToRgb(params.spotColor);
+            gl.uniform3f(uniforms.spotColor, sp[0], sp[1], sp[2]);
+            const ba = hexToRgb(params.bangColor);
+            gl.uniform3f(uniforms.bangColor, ba[0], ba[1], ba[2]);
         }
 
         function drawScene(timeStep) {
@@ -709,6 +806,16 @@
 
         ['speed', 'offsetX', 'offsetY', 'blur', 'bang', 'yellow', 'white'].forEach(k => bindSlider(k, k));
 
+        // Binding Color Pickers
+        const colorIds = ['glowColorA', 'glowColorB', 'spotColor', 'bangColor'];
+        colorIds.forEach(id => {
+            const el = document.getElementById(id);
+            el.addEventListener('input', (e) => {
+                params[id] = e.target.value;
+                if (!isPlaying) drawScene(t);
+            });
+        });
+
         document.getElementById('playBtn').addEventListener('click', togglePlay);
         canvas.addEventListener('click', togglePlay);
         
@@ -719,8 +826,12 @@
         });
 
         document.getElementById('defaultBtn').addEventListener('click', () => {
-            params = { speed: 1.0, offsetX: 0.5, offsetY: 0.96, blur: 1.0, bang: 1.0, yellow: 1.0, white: 1.0 };
+            params = { 
+                speed: 1.0, offsetX: 0.5, offsetY: 0.96, blur: 1.0, bang: 1.0, yellow: 1.0, white: 1.0,
+                glowColorA: '#FFCC00', glowColorB: '#FF3300', spotColor: '#FFFFFF', bangColor: '#FFFFFF'
+            };
             ['speed', 'offsetX', 'offsetY', 'blur', 'bang', 'yellow', 'white'].forEach(k => syncLabel(k, k));
+            colorIds.forEach(id => document.getElementById(id).value = params[id]);
             document.querySelectorAll('.grid-btn').forEach(b => b.classList.remove('active'));
             document.getElementById('btn-default').classList.add('active');
             if (!isPlaying) drawScene(t);
