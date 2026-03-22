@@ -264,6 +264,21 @@
             border-color: rgba(10, 132, 255, 1);
         }
 
+        button.danger {
+            background: rgba(255, 59, 48, 0.8);
+            border-color: rgba(255, 59, 48, 1);
+        }
+        
+        button.recording {
+            animation: pulse-red 1.5s infinite;
+        }
+
+        @keyframes pulse-red {
+            0% { box-shadow: 0 0 0 0 rgba(255, 59, 48, 0.7); background: rgba(255, 59, 48, 0.8); }
+            70% { box-shadow: 0 0 0 10px rgba(255, 59, 48, 0); background: rgba(255, 59, 48, 1); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 59, 48, 0); background: rgba(255, 59, 48, 0.8); }
+        }
+
         button:hover {
             filter: brightness(1.2);
             transform: translateY(-1px);
@@ -432,6 +447,7 @@
 
         <div class="buttons-row">
             <button id="playBtn" class="primary">▶ 播放</button>
+            <button id="recordBtn" class="danger">⏺ 录制</button>
             <button id="resetBtn">⟲ 重置</button>
             <button id="defaultBtn">↺ 默认</button>
         </div>
@@ -667,6 +683,9 @@
         let t = 0.0;
         let animationFrameId = null;
         let isPlaying = false;
+        let isRecording = false;
+        let mediaRecorder = null;
+        let recordedChunks = [];
         let params = {
             speed: 1.0,
             offsetX: 0.5,
@@ -710,7 +729,16 @@
         function animate() {
             if (!isPlaying) return;
             t += 0.016 * 1.0 / 0.01 * 0.01 * params.speed * 0.6;
-            if (t >= 2.0) t = t % 2.0;
+            
+            // Auto stop recording after one full cycle
+            if (t >= 2.0) {
+                t = t % 2.0;
+                if (isRecording) {
+                    stopRecording();
+                    isPlaying = false;
+                    document.getElementById('playBtn').innerText = '▶ 播放';
+                }
+            }
             drawScene(t);
             animationFrameId = requestAnimationFrame(animate);
         }
@@ -816,13 +844,76 @@
             });
         });
 
+        // Video Recording Logic
+        function startRecording() {
+            if (isRecording) return;
+            
+            const stream = canvas.captureStream(60); // 60 FPS
+            
+            try {
+                mediaRecorder = new MediaRecorder(stream, { mimeType: 'video/webm; codecs=vp9' });
+            } catch (e) {
+                // Fallback for Safari which might not support vp9/webm out of the box
+                mediaRecorder = new MediaRecorder(stream);
+            }
+            
+            recordedChunks = [];
+            
+            mediaRecorder.ondataavailable = (e) => {
+                if (e.data.size > 0) recordedChunks.push(e.data);
+            };
+            
+            mediaRecorder.onstop = () => {
+                const blob = new Blob(recordedChunks, { type: 'video/webm' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.style.display = 'none';
+                a.href = url;
+                a.download = 'airdrop_animation.webm';
+                document.body.appendChild(a);
+                a.click();
+                setTimeout(() => {
+                    document.body.removeChild(a);
+                    window.URL.revokeObjectURL(url);
+                }, 100);
+                
+                const recBtn = document.getElementById('recordBtn');
+                recBtn.classList.remove('recording');
+                recBtn.innerText = '⏺ 录制';
+                isRecording = false;
+            };
+            
+            mediaRecorder.start();
+            isRecording = true;
+            
+            const recBtn = document.getElementById('recordBtn');
+            recBtn.classList.add('recording');
+            recBtn.innerText = '录制中...';
+            
+            // Reset to beginning and play
+            t = 0.0;
+            if (!isPlaying) togglePlay();
+        }
+
+        function stopRecording() {
+            if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                mediaRecorder.stop();
+            }
+        }
+
+        document.getElementById('recordBtn').addEventListener('click', () => {
+            if (isRecording) stopRecording();
+            else startRecording();
+        });
+
         document.getElementById('playBtn').addEventListener('click', togglePlay);
         canvas.addEventListener('click', togglePlay);
         
         document.getElementById('resetBtn').addEventListener('click', () => {
             t = 0.0;
             drawScene(t);
-            if (!isPlaying) togglePlay(); 
+            if (isPlaying) togglePlay(); // 停止播放，只重置时间
+            if (isRecording) stopRecording();
         });
 
         document.getElementById('defaultBtn').addEventListener('click', () => {
@@ -834,6 +925,12 @@
             colorIds.forEach(id => document.getElementById(id).value = params[id]);
             document.querySelectorAll('.grid-btn').forEach(b => b.classList.remove('active'));
             document.getElementById('btn-default').classList.add('active');
+            
+            // 恢复背景图片和上传控件
+            document.getElementById('imageUpload').value = '';
+            createGradientTexture();
+            
+            if (isRecording) stopRecording();
             if (!isPlaying) drawScene(t);
         });
 
