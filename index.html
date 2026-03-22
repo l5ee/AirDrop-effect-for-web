@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>iOS 17 AirDrop Animation Demo</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #1a1a1a;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            color: white;
+            overflow: hidden; 
+            gap: 40px;
+        }
+
+        /* 手机边框样式（套壳模式） */
+        .phone-container {
+            width: 375px;
+            height: 812px;
+            background-color: #000;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            flex-shrink: 0;
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        .phone-container.with-frame {
+            border-radius: 40px;
+            border: 8px solid #333;
+        }
+
+        .phone-container.frameless {
+            border-radius: 0;
+            border: none;
+        }
+        
+        .dynamic-island {
+            position: absolute;
+            top: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 120px;
+            height: 35px;
+            background: black;
+            border-radius: 20px;
+            z-index: 20;
+            pointer-events: none;
+            transition: opacity 0.3s, top 0.3s, left 0.3s, transform 0.3s;
+        }
+
+        .phone-container.frameless .dynamic-island {
+            opacity: 0;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+            object-fit: cover;
+        }
+
+        /* 右侧面板样式 */
+        .panel {
+            width: 340px;
+            max-height: 90vh;
+            overflow-y: auto;
+            background: rgba(40, 40, 40, 0.8);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+            padding: 24px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .panel::-webkit-scrollbar { width: 0; }
+
+        .panel-header {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 4px;
+            text-align: center;
+            letter-spacing: 0.5px;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        .control-group.row-between {
+            flex-direction: row;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .control-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            background: #fff;
+            cursor: pointer;
+            margin-top: -6px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 2px;
+        }
+
+        /* 开关 Switch */
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 44px;
+            height: 24px;
+        }
+
+        .switch input { 
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: rgba(255,255,255,0.2);
+            transition: .3s;
+            border-radius: 24px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .3s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background-color: #0A84FF;
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(20px);
+        }
+
+        /* 九宫格焦点预设 */
+        .nine-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+        
+        .grid-btn {
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: white;
+            padding: 8px 0;
+            border-radius: 8px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .grid-btn:hover { background: rgba(255,255,255,0.2); }
+        .grid-btn.active {
+            background: rgba(10, 132, 255, 0.3);
+            border-color: #0A84FF;
+            color: #4DA1FF;
+        }
+
+        /* 底部功能按钮 */
+        .buttons-row {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        button {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            padding: 10px 0;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        button.primary {
+            background: rgba(10, 132, 255, 0.8);
+            border-color: rgba(10, 132, 255, 1);
+        }
+
+        button:hover {
+            filter: brightness(1.2);
+            transform: translateY(-1px);
+        }
+        button:active { transform: translateY(0); }
+
+        /* 图片上传按钮 */
+        .upload-btn {
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+            width: 100%;
+            box-sizing: border-box;
+            text-align: center;
+            background: rgba(255,255,255,0.1);
+            border: 1px dashed rgba(255,255,255,0.4);
+            padding: 12px 0;
+            border-radius: 12px;
+            color: rgba(255,255,255,0.8);
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-bottom: 8px;
+        }
+        .upload-btn:hover {
+            background: rgba(255,255,255,0.2);
+            border-color: rgba(255,255,255,0.8);
+        }
+        .upload-btn input[type=file] {
+            position: absolute;
+            left: 0; top: 0; right: 0; bottom: 0;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        .hint {
+            font-size: 11px;
+            color: rgba(255, 255, 255, 0.4);
+            text-align: center;
+            margin-top: 4px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 手机展示区 -->
+    <div class="phone-container with-frame" id="phoneContainer">
+        <div class="dynamic-island" id="island"></div>
+        <canvas id="glcanvas" title="点击播放/暂停"></canvas>
+    </div>
+
+    <!-- 参数控制面板 -->
+    <div class="panel">
+        <div class="panel-header">动画参数控制</div>
+        
+        <div class="control-group row-between">
+            <span style="font-size: 14px; font-weight: 500;">手机套壳模式</span>
+            <label class="switch">
+                <input type="checkbox" id="frameToggle" checked>
+                <span class="slider"></span>
+            </label>
+        </div>
+
+        <div class="upload-btn">
+            上传本地截图 (375x812 推荐)
+            <input type="file" id="imageUpload" accept="image/png, image/jpeg, image/webp">
+        </div>
+
+        <div class="control-group" style="margin-top: 8px;">
+            <div class="control-header" style="margin-bottom: 4px;">
+                <span>快捷焦点预设 (九宫格)</span>
+            </div>
+            <div class="nine-grid">
+                <button class="grid-btn" data-x="0.12" data-y="0.04">左上</button>
+                <button class="grid-btn active" data-x="0.5" data-y="0.04" id="btn-top-center">上(默认)</button>
+                <button class="grid-btn" data-x="0.88" data-y="0.04">右上</button>
+                <button class="grid-btn" data-x="0.12" data-y="0.5">左中</button>
+                <button class="grid-btn" data-x="0.5" data-y="0.5">正中</button>
+                <button class="grid-btn" data-x="0.88" data-y="0.5">右中</button>
+                <button class="grid-btn" data-x="0.12" data-y="0.96">左下</button>
+                <button class="grid-btn" data-x="0.5" data-y="0.96">下</button>
+                <button class="grid-btn" data-x="0.88" data-y="0.96">右下</button>
+            </div>
+        </div>
+
+        <div class="control-group">
+            <div class="control-header">
+                <span>中心 X 轴</span>
+                <span id="offsetXVal">0.50</span>
+            </div>
+            <input type="range" id="offsetX" min="0.0" max="1.0" step="0.01" value="0.5">
+        </div>
+
+        <div class="control-group">
+            <div class="control-header">
+                <span>中心 Y 轴 (0是顶部)</span>
+                <span id="offsetYVal">0.04</span>
+            </div>
+            <input type="range" id="offsetY" min="0.0" max="1.0" step="0.01" value="0.04">
+        </div>
+
+        <div class="control-group" style="margin-top: 8px;">
+            <div class="control-header">
+                <span>动画速度</span>
+                <span id="speedVal">1.0x</span>
+            </div>
+            <input type="range" id="speed" min="0.1" max="3.0" step="0.1" value="1.0">
+        </div>
+
+        <div class="control-group">
+            <div class="control-header">
+                <span>拉伸范围模糊强度</span>
+                <span id="blurVal">1.0</span>
+            </div>
+            <input type="range" id="blur" min="0.0" max="3.0" step="0.1" value="1.0">
+        </div>
+
+        <div class="control-group">
+            <div class="control-header">
+                <span>冲击波纹强度</span>
+                <span id="bangVal">1.0</span>
+            </div>
+            <input type="range" id="bang" min="0.0" max="3.0" step="0.1" value="1.0">
+        </div>
+
+        <div class="control-group">
+            <div class="control-header">
+                <span>暖色飞行光晕强度</span>
+                <span id="yellowVal">1.0</span>
+            </div>
+            <input type="range" id="yellow" min="0.0" max="3.0" step="0.1" value="1.0">
+        </div>
+
+        <div class="control-group">
+            <div class="control-header">
+                <span>中心高光白斑强度</span>
+                <span id="whiteVal">1.0</span>
+            </div>
+            <input type="range" id="white" min="0.0" max="3.0" step="0.1" value="1.0">
+        </div>
+
+        <div class="buttons-row">
+            <button id="playBtn" class="primary">▶ 播放</button>
+            <button id="resetBtn">⟲ 重置</button>
+            <button id="defaultBtn">↺ 默认</button>
+        </div>
+        <div class="hint">可直接点击左侧手机屏幕快捷播放</div>
+    </div>
+
+    <!-- Vertex Shader -->
+    <script id="vs" type="x-shader/x-vertex">#version 300 es
+        in vec2 a_position;
+        in vec2 a_texCoord;
+        out vec2 v_texCoord;
+        
+        void main() {
+            gl_Position = vec4(a_position, 0.0, 1.0);
+            v_texCoord = a_texCoord;
+        }
+    </script>
+
+    <!-- Fragment Shader: Apply Coordinate Transform, Keep Original Math -->
+    <script id="fs" type="x-shader/x-fragment">#version 300 es
+        precision highp float;
+        
+        in vec2 v_texCoord;
+        out vec4 fragColor;
+        
+        uniform sampler2D u_image;
+        uniform float u_t;
+        uniform vec2 u_viewSize;
+        
+        // Custom unified parameters
+        uniform vec2 u_focalPoint;
+        uniform float u_blurIntensity;
+        uniform float u_bangIntensity;
+        uniform float u_yellowIntensity;
+        uniform float u_whiteIntensity;
+        
+        // Helper function to sample texture with inverse transformation
+        vec4 sampleTexture(vec2 sample_uv, bool flipX, bool flipY) {
+            vec2 final_uv = sample_uv;
+            if (flipX) final_uv.x = 1.0 - final_uv.x;
+            if (flipY) final_uv.y = 1.0 - final_uv.y;
+            // Native Metal to WebGL vertical flip:
+            return texture(u_image, vec2(final_uv.x, 1.0 - final_uv.y));
+        }
+        
+        void main() {
+            // Initial UV (0 at top, 1 at bottom like Metal)
+            vec2 uv = vec2(v_texCoord.x, 1.0 - v_texCoord.y); 
+            float t = u_t;
+            vec2 viewSize = u_viewSize;
+            
+            vec2 F = u_focalPoint;
+            
+            // 1. Coordinate Pre-transformation
+            bool flipY = F.y > 0.5;
+            bool flipX = F.x > 0.5;
+            
+            vec2 uv_w = uv; 
+            if (flipY) uv_w.y = 1.0 - uv_w.y;
+            if (flipX) uv_w.x = 1.0 - uv_w.x;
+            
+            vec2 F_eff = F;
+            if (flipY) F_eff.y = 1.0 - F_eff.y;
+            if (flipX) F_eff.x = 1.0 - F_eff.x;
+
+            // Calculate exact offsets to replace hardcoded -0.1 and 0.46
+            float aspect = viewSize.x / viewSize.y;
+            float x_offset = -(F_eff.x - 0.5) * aspect;
+            float y_offset = F_eff.y; // In original it was drawn at y ~ 0.04 but formula subtracts 0.46 from uv.y = 0.5. 
+            // In original: uv_y_dynamic_island_offset = 0.46 corresponds to uv.y = 0.04. 
+            // the offset in the formula was 0.5 - F.y;
+            float uv_y_dynamic_island_offset = 0.5 - F_eff.y;
+            
+            // ============== APPLE ORIGINAL MATH WITH UV_W ============== //
+
+            float t2 = pow(t, 2.0);
+            float t3 = pow(t, 3.0);
+            
+            // UV Stretch
+            vec2 uv_stretch = vec2(
+                uv_w.x + ((uv_w.x - 0.5) * pow(uv_w.y, 6.0) * t3 * 0.1),
+                uv_w.y * (uv_w.y * pow((1.0 - (t2 * 0.01)), 8.0)) + (1.0 - uv_w.y) * uv_w.y
+            );
+            
+            uv_stretch = mix(uv_w, uv_stretch, smoothstep(1.1, 1.0, t));
+            
+            vec4 color = sampleTexture(uv_stretch, flipX, flipY);
+            
+            // Bang Offset
+            vec2 bang_offset = vec2(0.0);
+            float bang_d = 0.0;
+            
+            if (t >= 1.0) {
+                float aT = t - 1.0;
+                vec2 uv2 = uv_w;
+                uv2 -= 0.5;
+                uv2.x *= viewSize.x / viewSize.y;
+                uv2.x += x_offset; // Replaced -0.1
+                
+                vec2 uv_bang = vec2(uv2.x, uv2.y);
+                vec2 uv_bang_origin = vec2(uv_bang.x, uv_bang.y - uv_y_dynamic_island_offset);
+                bang_d = (aT * 0.16) / length(uv_bang_origin);
+                bang_d = smoothstep(0.09, 0.05, bang_d) * smoothstep(0.04, 0.07, bang_d) * (uv_w.y + 0.05);
+                bang_offset = vec2(-8.0 * bang_d * uv2.x, -4.0 * bang_d * (uv2.y - 0.4)) * 0.1;
+                
+                float bang_d2 = ((aT - 0.085) * 0.14) / length(uv_bang_origin);
+                bang_d2 = smoothstep(0.09, 0.05, bang_d2) * smoothstep(0.04, 0.07, bang_d2) * (uv_w.y + 0.05);
+                bang_offset += vec2(-8.0 * bang_d2 * uv2.x, -4.0 * bang_d2 * (uv2.y - 0.4)) * -0.02;
+            }
+            
+            vec2 uv_stretch_bang = uv_stretch + bang_offset * u_bangIntensity;
+            color = sampleTexture(uv_stretch_bang, flipX, flipY);
+            
+            color += bang_d * 500.0 * smoothstep(1.05, 1.1, t) * u_bangIntensity;
+            
+            // Blur
+            float Pi = 6.28318530718 * 2.0;
+            float Directions = 60.0;
+            float Quality = 10.0;
+            float Radius = t2 * 0.1 * pow(uv_w.y, 6.0) * 0.5;
+            Radius *= smoothstep(1.3, 0.9, t);
+            Radius += bang_d * 0.05;
+            Radius *= u_blurIntensity;
+            
+            vec4 blurColor = vec4(0.0);
+            for(float d = 0.0; d < Pi; d += Pi / Directions) {
+                for(float i = 1.0 / Quality; i <= 1.0; i += 1.0 / Quality) {
+                    vec2 blurPos = uv_stretch_bang + vec2(cos(d), sin(d)) * Radius * i;
+                    blurColor += sampleTexture(blurPos, flipX, flipY);
+                }
+            }
+            color += blurColor;
+            color /= (Quality * Directions + 1.0);
+            
+            vec2 uv_mod = uv_w - 0.5;
+            uv_mod.x *= viewSize.x / viewSize.y;
+            uv_mod.x += x_offset; // Replaced -0.1
+            
+            // Yellow blob
+            vec2 lighten_uv = vec2(uv_mod.x * 0.65, uv_mod.y - t + 0.5);
+            float d_val = smoothstep(0.0, 0.6, 0.1 / length(lighten_uv) - uv_y_dynamic_island_offset) * 0.25;
+            float t_smooth = smoothstep(0.0, 0.3, t);
+            d_val *= t_smooth;
+            color = color + vec4(color.r * d_val, color.g * d_val, 0.0, 1.0) * u_yellowIntensity;
+            
+            // White blob
+            vec2 lighten2_uv = vec2(uv_mod.x * 0.4, uv_mod.y - uv_y_dynamic_island_offset);
+            float d2 = smoothstep(0.0, 0.5, pow(1.0 - length(lighten2_uv), 28.0)) * 0.5;
+            float t2_smooth = smoothstep(0.0, 1.0, t2) * 1.0;
+            d2 *= t2_smooth;
+            d2 *= smoothstep(1.13, 1.0, t);
+            color = vec4(color.rgb * (1.0 - d2 * u_whiteIntensity), 1.0) + vec4(vec3(d2) * u_whiteIntensity, 1.0);
+            
+            // ============== END APPLE ORIGINAL MATH ============== //
+            
+            fragColor = color;
+        }
+    </script>
+
+    <!-- App Logic -->
+    <script>
+        const canvas = document.getElementById('glcanvas');
+        const gl = canvas.getContext('webgl2');
+        if (!gl) alert("浏览器不支持 WebGL 2.0");
+        
+        canvas.width = 375 * window.devicePixelRatio;
+        canvas.height = 812 * window.devicePixelRatio;
+        gl.viewport(0, 0, canvas.width, canvas.height);
+
+        function createShader(gl, type, source) {
+            const shader = gl.createShader(type);
+            gl.shaderSource(shader, source.trim());
+            gl.compileShader(shader);
+            if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+                console.error("Shader error:", gl.getShaderInfoLog(shader));
+                return null;
+            }
+            return shader;
+        }
+
+        const program = gl.createProgram();
+        gl.attachShader(program, createShader(gl, gl.VERTEX_SHADER, document.getElementById('vs').text));
+        gl.attachShader(program, createShader(gl, gl.FRAGMENT_SHADER, document.getElementById('fs').text));
+        gl.linkProgram(program);
+        gl.useProgram(program);
+
+        const vao = gl.createVertexArray();
+        gl.bindVertexArray(vao);
+        const floatData = new Float32Array([
+            -1, -1, 0, 0,  1, -1, 1, 0,
+            -1,  1, 0, 1,  1,  1, 1, 1
+        ]);
+        const buffer = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+        gl.bufferData(gl.ARRAY_BUFFER, floatData, gl.STATIC_DRAW);
+        const a_pos = gl.getAttribLocation(program, "a_position");
+        gl.enableVertexAttribArray(a_pos);
+        gl.vertexAttribPointer(a_pos, 2, gl.FLOAT, false, 16, 0);
+        const a_tex = gl.getAttribLocation(program, "a_texCoord");
+        gl.enableVertexAttribArray(a_tex);
+        gl.vertexAttribPointer(a_tex, 2, gl.FLOAT, false, 16, 8);
+
+        const uniforms = {
+            t: gl.getUniformLocation(program, "u_t"),
+            viewSize: gl.getUniformLocation(program, "u_viewSize"),
+            focalPoint: gl.getUniformLocation(program, "u_focalPoint"), 
+            blurInt: gl.getUniformLocation(program, "u_blurIntensity"),
+            bangInt: gl.getUniformLocation(program, "u_bangIntensity"),
+            yellowInt: gl.getUniformLocation(program, "u_yellowIntensity"),
+            whiteInt: gl.getUniformLocation(program, "u_whiteIntensity"),
+        };
+        gl.uniform2f(uniforms.viewSize, canvas.width, canvas.height);
+
+        const mainTexture = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, mainTexture);
+
+        let t = 0.0;
+        let animationFrameId = null;
+        let isPlaying = false;
+        let params = {
+            speed: 1.0,
+            offsetX: 0.5,
+            offsetY: 0.04,
+            blur: 1.0, bang: 1.0, yellow: 1.0, white: 1.0
+        };
+
+        function updateUniforms() {
+            gl.uniform2f(uniforms.focalPoint, params.offsetX, params.offsetY);
+            gl.uniform1f(uniforms.blurInt, params.blur);
+            gl.uniform1f(uniforms.bangInt, params.bang);
+            gl.uniform1f(uniforms.yellowInt, params.yellow);
+            gl.uniform1f(uniforms.whiteInt, params.white);
+        }
+
+        function drawScene(timeStep) {
+            updateUniforms();
+            gl.uniform1f(uniforms.t, timeStep);
+            gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        }
+
+        function animate() {
+            if (!isPlaying) return;
+            t += 0.016 * 1.0 / 0.01 * 0.01 * params.speed * 0.6;
+            if (t >= 2.0) t = t % 2.0;
+            drawScene(t);
+            animationFrameId = requestAnimationFrame(animate);
+        }
+
+        function togglePlay() {
+            if (isPlaying) {
+                isPlaying = false;
+                document.getElementById('playBtn').innerText = '▶ 播放';
+                cancelAnimationFrame(animationFrameId);
+            } else {
+                isPlaying = true;
+                document.getElementById('playBtn').innerText = '⏸ 暂停';
+                animate();
+            }
+        }
+
+        function applyImageToTexture(imgSource) {
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = 375 * window.devicePixelRatio;
+            tempCanvas.height = 812 * window.devicePixelRatio;
+            const ctx = tempCanvas.getContext('2d');
+            
+            const targetRatio = tempCanvas.width / tempCanvas.height;
+            const imgRatio = imgSource.width / imgSource.height;
+            let drawW = tempCanvas.width, drawH = tempCanvas.height;
+            let offX = 0, offY = 0;
+            if (imgRatio > targetRatio) {
+                drawW = tempCanvas.height * imgRatio;
+                offX = (tempCanvas.width - drawW) / 2;
+            } else {
+                drawH = tempCanvas.width / imgRatio;
+                offY = (tempCanvas.height - drawH) / 2;
+            }
+            
+            ctx.fillStyle = '#1a1a2e';
+            ctx.fillRect(0,0, tempCanvas.width, tempCanvas.height);
+            ctx.drawImage(imgSource, offX, offY, drawW, drawH);
+            
+            gl.bindTexture(gl.TEXTURE_2D, mainTexture);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tempCanvas);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+            
+            if (!isPlaying) drawScene(t);
+        }
+
+        function createGradientTexture() {
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = 375; tempCanvas.height = 812;
+            const ctx = tempCanvas.getContext('2d');
+            const g = ctx.createLinearGradient(0,0,375,812);
+            g.addColorStop(0, '#5D2B8A'); g.addColorStop(0.5, '#266498'); g.addColorStop(1, '#1A1A2E');
+            ctx.fillStyle = g; ctx.fillRect(0,0,375,812);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+            for(let row=0; row<5; row++) {
+                for(let col=0; col<4; col++) {
+                    ctx.beginPath();
+                    ctx.roundRect(25 + col*85, 120 + row*100, 60, 60, 14);
+                    ctx.fill();
+                }
+            }
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.15)';
+            ctx.beginPath(); ctx.roundRect(15,710,345,80,25); ctx.fill();
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+            for(let col=0; col<4; col++) {
+                ctx.beginPath(); ctx.roundRect(25 + col*85, 720, 60,60, 14); ctx.fill();
+            }
+            applyImageToTexture(tempCanvas);
+        }
+        createGradientTexture();
+
+        const syncLabel = (id, paramKey) => {
+            document.getElementById(id).value = params[paramKey];
+            document.getElementById(id+'Val').innerText = params[paramKey].toFixed(2) + (id=='speed'?'x':'');
+        };
+
+        const bindSlider = (id, paramKey) => {
+            const el = document.getElementById(id);
+            el.addEventListener('input', (e) => {
+                params[paramKey] = parseFloat(e.target.value);
+                syncLabel(id, paramKey);
+                updateGridActiveState(); 
+                updateIslandPosition();
+                if (!isPlaying) drawScene(t);
+            });
+        };
+
+        ['speed', 'offsetX', 'offsetY', 'blur', 'bang', 'yellow', 'white'].forEach(k => bindSlider(k, k));
+
+        document.getElementById('playBtn').addEventListener('click', togglePlay);
+        canvas.addEventListener('click', togglePlay);
+        
+        document.getElementById('resetBtn').addEventListener('click', () => {
+            t = 0.0;
+            drawScene(t);
+            if (!isPlaying) togglePlay(); 
+        });
+
+        document.getElementById('defaultBtn').addEventListener('click', () => {
+            params = { speed: 1.0, offsetX: 0.5, offsetY: 0.04, blur: 1.0, bang: 1.0, yellow: 1.0, white: 1.0 };
+            ['speed', 'offsetX', 'offsetY', 'blur', 'bang', 'yellow', 'white'].forEach(k => syncLabel(k, k));
+            document.querySelectorAll('.grid-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById('btn-top-center').classList.add('active');
+            updateIslandPosition();
+            if (!isPlaying) drawScene(t);
+        });
+
+        // 手机外壳开关
+        document.getElementById('frameToggle').addEventListener('change', (e) => {
+            const container = document.getElementById('phoneContainer');
+            if (e.target.checked) {
+                container.classList.remove('frameless');
+                container.classList.add('with-frame');
+            } else {
+                container.classList.remove('with-frame');
+                container.classList.add('frameless');
+            }
+        });
+
+        // 灵动岛位置跟随焦点移动
+        const island = document.getElementById('island');
+        function updateIslandPosition() {
+            // offsetX/Y 映射为手机屏幕相对位置 %
+            island.style.left = (params.offsetX * 100) + '%';
+            // original offset: y=0.04 matches top 15px.
+            island.style.top = (params.offsetY * 812 - 17) + 'px'; 
+        }
+
+        const gridBtns = document.querySelectorAll('.grid-btn');
+        gridBtns.forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                gridBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                
+                params.offsetX = parseFloat(btn.dataset.x);
+                params.offsetY = parseFloat(btn.dataset.y);
+                syncLabel('offsetX', 'offsetX');
+                syncLabel('offsetY', 'offsetY');
+                updateIslandPosition();
+                if (!isPlaying) drawScene(t);
+            });
+        });
+
+        function updateGridActiveState() {
+            gridBtns.forEach(b => b.classList.remove('active'));
+            const matching = Array.from(gridBtns).find(b => 
+                Math.abs(parseFloat(b.dataset.x) - params.offsetX) < 0.01 && 
+                Math.abs(parseFloat(b.dataset.y) - params.offsetY) < 0.01
+            );
+            if (matching) matching.classList.add('active');
+        }
+        
+        // Image Upload
+        document.getElementById('imageUpload').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = () => { applyImageToTexture(img); }
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
+        
+        updateIslandPosition();
+
+    </script>
+</body>
+</html>
