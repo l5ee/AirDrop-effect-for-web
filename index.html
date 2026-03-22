@@ -308,13 +308,13 @@
             </div>
             <div class="nine-grid">
                 <button class="grid-btn" data-x="0.12" data-y="0.04">左上</button>
-                <button class="grid-btn active" data-x="0.5" data-y="0.04" id="btn-top-center">上(默认)</button>
+                <button class="grid-btn" data-x="0.5" data-y="0.04">上</button>
                 <button class="grid-btn" data-x="0.88" data-y="0.04">右上</button>
                 <button class="grid-btn" data-x="0.12" data-y="0.5">左中</button>
                 <button class="grid-btn" data-x="0.5" data-y="0.5">正中</button>
                 <button class="grid-btn" data-x="0.88" data-y="0.5">右中</button>
                 <button class="grid-btn" data-x="0.12" data-y="0.96">左下</button>
-                <button class="grid-btn" data-x="0.5" data-y="0.96">下</button>
+                <button class="grid-btn active" data-x="0.5" data-y="0.96" id="btn-default">下(默认)</button>
                 <button class="grid-btn" data-x="0.88" data-y="0.96">右下</button>
             </div>
         </div>
@@ -324,15 +324,15 @@
                 <span>中心 X 轴</span>
                 <span id="offsetXVal">0.50</span>
             </div>
-            <input type="range" id="offsetX" min="0.0" max="1.0" step="0.01" value="0.5">
+            <input type="range" id="offsetX" min="0.0" max="1.0" step="0.01" value="0.50">
         </div>
 
         <div class="control-group">
             <div class="control-header">
                 <span>中心 Y 轴 (0是顶部)</span>
-                <span id="offsetYVal">0.04</span>
+                <span id="offsetYVal">0.96</span>
             </div>
-            <input type="range" id="offsetY" min="0.0" max="1.0" step="0.01" value="0.04">
+            <input type="range" id="offsetY" min="0.0" max="1.0" step="0.01" value="0.96">
         </div>
 
         <div class="control-group" style="margin-top: 8px;">
@@ -431,7 +431,8 @@
             vec2 F = u_focalPoint;
             
             // 1. Coordinate Pre-transformation
-            bool flipY = F.y > 0.5;
+            // Original effect: impact at BOTTOM (uv.y≈0.96). Flip only when impact is in top half.
+            bool flipY = F.y < 0.5;
             bool flipX = F.x > 0.5;
             
             vec2 uv_w = uv; 
@@ -445,10 +446,9 @@
             // Calculate exact offsets to replace hardcoded -0.1 and 0.46
             float aspect = viewSize.x / viewSize.y;
             float x_offset = -(F_eff.x - 0.5) * aspect;
-            float y_offset = F_eff.y; // In original it was drawn at y ~ 0.04 but formula subtracts 0.46 from uv.y = 0.5. 
-            // In original: uv_y_dynamic_island_offset = 0.46 corresponds to uv.y = 0.04. 
-            // the offset in the formula was 0.5 - F.y;
-            float uv_y_dynamic_island_offset = 0.5 - F_eff.y;
+            // Original: F_eff.y=0.96 → offset=0.46, placing white blob at uv.y=0.96 (bottom)
+            // Formula: lighten2_uv.y = (uv.y - 0.5) - offset = 0 → uv.y = 0.5 + offset
+            float uv_y_dynamic_island_offset = F_eff.y - 0.5;
             
             // ============== APPLE ORIGINAL MATH WITH UV_W ============== //
 
@@ -599,7 +599,7 @@
         let params = {
             speed: 1.0,
             offsetX: 0.5,
-            offsetY: 0.04,
+            offsetY: 0.96,
             blur: 1.0, bang: 1.0, yellow: 1.0, white: 1.0
         };
 
@@ -704,8 +704,7 @@
             el.addEventListener('input', (e) => {
                 params[paramKey] = parseFloat(e.target.value);
                 syncLabel(id, paramKey);
-                updateGridActiveState(); 
-                updateIslandPosition();
+                updateGridActiveState();
                 if (!isPlaying) drawScene(t);
             });
         };
@@ -722,11 +721,10 @@
         });
 
         document.getElementById('defaultBtn').addEventListener('click', () => {
-            params = { speed: 1.0, offsetX: 0.5, offsetY: 0.04, blur: 1.0, bang: 1.0, yellow: 1.0, white: 1.0 };
+            params = { speed: 1.0, offsetX: 0.5, offsetY: 0.96, blur: 1.0, bang: 1.0, yellow: 1.0, white: 1.0 };
             ['speed', 'offsetX', 'offsetY', 'blur', 'bang', 'yellow', 'white'].forEach(k => syncLabel(k, k));
             document.querySelectorAll('.grid-btn').forEach(b => b.classList.remove('active'));
-            document.getElementById('btn-top-center').classList.add('active');
-            updateIslandPosition();
+            document.getElementById('btn-default').classList.add('active');
             if (!isPlaying) drawScene(t);
         });
 
@@ -742,14 +740,7 @@
             }
         });
 
-        // 灵动岛位置跟随焦点移动
-        const island = document.getElementById('island');
-        function updateIslandPosition() {
-            // offsetX/Y 映射为手机屏幕相对位置 %
-            island.style.left = (params.offsetX * 100) + '%';
-            // original offset: y=0.04 matches top 15px.
-            island.style.top = (params.offsetY * 812 - 17) + 'px'; 
-        }
+        // 灵动岛固定在顶部中央，不跟随焦点移动
 
         const gridBtns = document.querySelectorAll('.grid-btn');
         gridBtns.forEach(btn => {
@@ -761,7 +752,7 @@
                 params.offsetY = parseFloat(btn.dataset.y);
                 syncLabel('offsetX', 'offsetX');
                 syncLabel('offsetY', 'offsetY');
-                updateIslandPosition();
+
                 if (!isPlaying) drawScene(t);
             });
         });
@@ -787,8 +778,6 @@
             };
             reader.readAsDataURL(file);
         });
-        
-        updateIslandPosition();
 
     </script>
 </body>
