@@ -550,6 +550,7 @@
             // Bang Offset
             vec2 bang_offset = vec2(0.0);
             float bang_d = 0.0;
+            float bang_d_r = 0.0, bang_d_g = 0.0, bang_d_b = 0.0;
             
             if (t >= 1.0) {
                 float aT = t - 1.0;
@@ -560,13 +561,27 @@
                 
                 vec2 uv_bang = vec2(uv2.x, uv2.y);
                 vec2 uv_bang_origin = vec2(uv_bang.x, uv_bang.y - uv_y_dynamic_island_offset);
-                bang_d = (aT * 0.16) / length(uv_bang_origin);
+                float L = length(uv_bang_origin);
+                
+                bang_d = (aT * 0.16) / L;
                 bang_d = smoothstep(0.09, 0.05, bang_d) * smoothstep(0.04, 0.07, bang_d) * (uv_w.y + 0.05);
                 bang_offset = vec2(-8.0 * bang_d * uv2.x, -4.0 * bang_d * (uv2.y - 0.4)) * 0.1;
                 
-                float bang_d2 = ((aT - 0.085) * 0.14) / length(uv_bang_origin);
+                float bang_d2 = ((aT - 0.085) * 0.14) / L;
                 bang_d2 = smoothstep(0.09, 0.05, bang_d2) * smoothstep(0.04, 0.07, bang_d2) * (uv_w.y + 0.05);
                 bang_offset += vec2(-8.0 * bang_d2 * uv2.x, -4.0 * bang_d2 * (uv2.y - 0.4)) * -0.02;
+                
+                // === Spectral Dispersion: shift aT for R/G/B independently ===
+                float shiftAmt = 0.008 * u_chromaticIntensity;
+                
+                float bang_d_r_val = ((aT + shiftAmt) * 0.16) / L;
+                bang_d_r = smoothstep(0.09, 0.05, bang_d_r_val) * smoothstep(0.04, 0.07, bang_d_r_val) * (uv_w.y + 0.05);
+                
+                float bang_d_g_val = (aT * 0.16) / L;
+                bang_d_g = smoothstep(0.09, 0.05, bang_d_g_val) * smoothstep(0.04, 0.07, bang_d_g_val) * (uv_w.y + 0.05);
+                
+                float bang_d_b_val = ((aT - shiftAmt) * 0.16) / L;
+                bang_d_b = smoothstep(0.09, 0.05, bang_d_b_val) * smoothstep(0.04, 0.07, bang_d_b_val) * (uv_w.y + 0.05);
             }
             
             vec2 uv_stretch_bang = uv_stretch + bang_offset * u_bangIntensity;
@@ -575,32 +590,13 @@
             
             vec2 uv_mod = uv_w - 0.5;
             uv_mod.x *= viewSize.x / viewSize.y;
-            uv_mod.x += x_offset; // Replaced -0.1
+            uv_mod.x += x_offset;
             
-            // Chromatic aberration at shockwave edge (Radial Spectral Dispersion)
-            if (bang_d > 0.0 && u_chromaticIntensity > 0.0) {
-                // Direction from focal point outwards
-                vec2 dir = normalize(uv_mod);
-                
-                // Base shift distance: much larger coefficient for visible spectral separation
-                float baseShift = bang_d * 0.08 * u_chromaticIntensity;
-                
-                // Precise narrow edge mask: only visible exactly at the blast wave's sharp outer edge
-                // Fades in quickly from inner side, fades out quickly towards outer side
-                float edgeMask = smoothstep(0.01, 0.03, bang_d) * smoothstep(0.12, 0.06, bang_d);
-                
-                // Sample shifted channels: Red pushes outwards, Green halfway, Blue is untouched base
-                float r_val = sampleTex(uv_stretch_bang + dir * baseShift, flipY).r;
-                float g_val = sampleTex(uv_stretch_bang + dir * baseShift * 0.5, flipY).g;
-                
-                // Apply the spectral shift only at the thin edge mask
-                finalRGB.r = mix(finalRGB.r, r_val, edgeMask);
-                finalRGB.g = mix(finalRGB.g, g_val, edgeMask);
-            }
-            
-            // Blast glow (Additive)
-            vec3 bangGlow = u_bangColor * bang_d * 500.0 * smoothstep(1.05, 1.1, t);
-            finalRGB += bangGlow * u_bangIntensity;
+            // Blast glow with spectral dispersion (per-channel bang_d)
+            vec3 spectralBang = vec3(bang_d_r, bang_d_g, bang_d_b);
+            vec3 bangGlow = u_bangColor * spectralBang * 400.0 * smoothstep(1.05, 1.1, t);
+            // Use mix instead of additive to prevent overexposure
+            finalRGB = mix(finalRGB, min(finalRGB + bangGlow * u_bangIntensity, vec3(1.0)), 0.85);
             
             // Blur effect
             float Pi = 6.28318530718 * 2.0;
@@ -628,8 +624,8 @@
             d_val *= t_smooth;
             
             vec3 glowColor = mix(u_glowColorA, u_glowColorB, smoothstep(0.0, 1.0, t));
-            // Additive flight glow to avoid destroying dark/light logic
-            finalRGB += d_val * glowColor * u_yellowIntensity;
+            // Use mix instead of additive to prevent overexposure
+            finalRGB = mix(finalRGB, glowColor, d_val * u_yellowIntensity * 0.5);
             
             // White blob (Center highlight spot)
             vec2 lighten2_uv = vec2(uv_mod.x * 0.4, uv_mod.y - uv_y_dynamic_island_offset);
@@ -638,7 +634,6 @@
             d2 *= t2_smooth;
             d2 *= smoothstep(1.13, 1.0, t);
             
-            // Mix final spot light linearly with preserving .rgb logic
             finalRGB = finalRGB * (1.0 - d2 * u_whiteIntensity) + u_spotColor * d2 * u_whiteIntensity;
             
             // ============== END APPLE ORIGINAL MATH ============== //
