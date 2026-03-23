@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -15,7 +16,7 @@
             min-height: 100vh;
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
             color: white;
-            overflow: hidden; 
+            overflow: hidden;
             gap: 40px;
         }
 
@@ -26,7 +27,7 @@
             background-color: #000;
             position: relative;
             overflow: hidden;
-            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
             flex-shrink: 0;
             transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
         }
@@ -40,7 +41,7 @@
             border-radius: 0;
             border: none;
         }
-        
+
         .dynamic-island {
             position: absolute;
             top: 15px;
@@ -78,13 +79,15 @@
             border: 1px solid rgba(255, 255, 255, 0.1);
             border-radius: 24px;
             padding: 24px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
             display: flex;
             flex-direction: column;
             gap: 16px;
         }
 
-        .panel::-webkit-scrollbar { width: 0; }
+        .panel::-webkit-scrollbar {
+            width: 0;
+        }
 
         .panel-header {
             font-size: 18px;
@@ -99,7 +102,7 @@
             flex-direction: column;
             gap: 8px;
         }
-        
+
         .control-group.row-between {
             flex-direction: row;
             justify-content: space-between;
@@ -128,7 +131,7 @@
             background: #fff;
             cursor: pointer;
             margin-top: -6px;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
         }
 
         input[type=range]::-webkit-slider-runnable-track {
@@ -159,13 +162,13 @@
             padding: 0;
             background: none;
         }
-        
+
         input[type="color"]::-webkit-color-swatch-wrapper {
             padding: 0;
         }
-        
+
         input[type="color"]::-webkit-color-swatch {
-            border: 1px solid rgba(255,255,255,0.3);
+            border: 1px solid rgba(255, 255, 255, 0.3);
             border-radius: 6px;
         }
 
@@ -177,7 +180,7 @@
             height: 24px;
         }
 
-        .switch input { 
+        .switch input {
             opacity: 0;
             width: 0;
             height: 0;
@@ -186,8 +189,11 @@
         .slider {
             position: absolute;
             cursor: pointer;
-            top: 0; left: 0; right: 0; bottom: 0;
-            background-color: rgba(255,255,255,0.2);
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(255, 255, 255, 0.2);
             transition: .3s;
             border-radius: 24px;
         }
@@ -204,11 +210,11 @@
             border-radius: 50%;
         }
 
-        input:checked + .slider {
+        input:checked+.slider {
             background-color: #0A84FF;
         }
 
-        input:checked + .slider:before {
+        input:checked+.slider:before {
             transform: translateX(20px);
         }
 
@@ -219,10 +225,10 @@
             gap: 8px;
             margin-bottom: 8px;
         }
-        
+
         .grid-btn {
-            background: rgba(255,255,255,0.1);
-            border: 1px solid rgba(255,255,255,0.1);
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.1);
             color: white;
             padding: 8px 0;
             border-radius: 8px;
@@ -230,8 +236,11 @@
             cursor: pointer;
             transition: all 0.2s;
         }
-        
-        .grid-btn:hover { background: rgba(255,255,255,0.2); }
+
+        .grid-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
         .grid-btn.active {
             background: rgba(10, 132, 255, 0.3);
             border-color: #0A84FF;
@@ -268,22 +277,36 @@
             background: rgba(255, 59, 48, 0.8);
             border-color: rgba(255, 59, 48, 1);
         }
-        
+
         button.recording {
             animation: pulse-red 1.5s infinite;
         }
 
         @keyframes pulse-red {
-            0% { box-shadow: 0 0 0 0 rgba(255, 59, 48, 0.7); background: rgba(255, 59, 48, 0.8); }
-            70% { box-shadow: 0 0 0 10px rgba(255, 59, 48, 0); background: rgba(255, 59, 48, 1); }
-            100% { box-shadow: 0 0 0 0 rgba(255, 59, 48, 0); background: rgba(255, 59, 48, 0.8); }
+            0% {
+                box-shadow: 0 0 0 0 rgba(255, 59, 48, 0.7);
+                background: rgba(255, 59, 48, 0.8);
+            }
+
+            70% {
+                box-shadow: 0 0 0 10px rgba(255, 59, 48, 0);
+                background: rgba(255, 59, 48, 1);
+            }
+
+            100% {
+                box-shadow: 0 0 0 0 rgba(255, 59, 48, 0);
+                background: rgba(255, 59, 48, 0.8);
+            }
         }
 
         button:hover {
             filter: brightness(1.2);
             transform: translateY(-1px);
         }
-        button:active { transform: translateY(0); }
+
+        button:active {
+            transform: translateY(0);
+        }
 
         /* 图片上传按钮 */
         .upload-btn {
@@ -293,23 +316,28 @@
             width: 100%;
             box-sizing: border-box;
             text-align: center;
-            background: rgba(255,255,255,0.1);
-            border: 1px dashed rgba(255,255,255,0.4);
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px dashed rgba(255, 255, 255, 0.4);
             padding: 12px 0;
             border-radius: 12px;
-            color: rgba(255,255,255,0.8);
+            color: rgba(255, 255, 255, 0.8);
             font-size: 14px;
             cursor: pointer;
             transition: all 0.2s;
             margin-bottom: 8px;
         }
+
         .upload-btn:hover {
-            background: rgba(255,255,255,0.2);
-            border-color: rgba(255,255,255,0.8);
+            background: rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.8);
         }
+
         .upload-btn input[type=file] {
             position: absolute;
-            left: 0; top: 0; right: 0; bottom: 0;
+            left: 0;
+            top: 0;
+            right: 0;
+            bottom: 0;
             opacity: 0;
             cursor: pointer;
         }
@@ -322,6 +350,7 @@
         }
     </style>
 </head>
+
 <body>
 
     <!-- 手机展示区 -->
@@ -333,7 +362,7 @@
     <!-- 参数控制面板 -->
     <div class="panel">
         <div class="panel-header">动画参数控制</div>
-        
+
         <div class="control-group row-between">
             <span style="font-size: 14px; font-weight: 500;">手机套壳模式</span>
             <label class="switch">
@@ -383,9 +412,9 @@
         <div class="control-group" style="margin-top: 8px;">
             <div class="control-header">
                 <span>动画速度</span>
-                <span id="speedVal">1.0x</span>
+                <span id="speedVal">1.3x</span>
             </div>
-            <input type="range" id="speed" min="0.1" max="3.0" step="0.1" value="1.0">
+            <input type="range" id="speed" min="0.1" max="3.0" step="0.1" value="1.3">
         </div>
 
         <div class="control-group">
@@ -445,20 +474,9 @@
             <input type="range" id="bang" min="0.0" max="3.0" step="0.1" value="1.0">
         </div>
 
-        <div class="control-group">
-            <div class="control-header">
-                <span>冲击波边缘色散强度</span>
-                <span id="chromaticVal">1.0</span>
-            </div>
-            <input type="range" id="chromatic" min="0.0" max="3.0" step="0.1" value="1.0">
-        </div>
-
         <div class="buttons-row">
             <button id="playBtn" class="primary">▶ 播放</button>
-            <button id="recordBtn" class="danger">⏺ 录像</button>
-            <button id="shotBtn" style="background: rgba(48, 209, 88, 0.8); border-color: rgba(48, 209, 88, 1);">📷 截图</button>
-        </div>
-        <div class="buttons-row">
+            <button id="recordBtn" class="danger">⏺ 录制</button>
             <button id="resetBtn">⟲ 重置</button>
             <button id="defaultBtn">↺ 默认</button>
         </div>
@@ -494,7 +512,6 @@
         uniform float u_bangIntensity;
         uniform float u_yellowIntensity;
         uniform float u_whiteIntensity;
-        uniform float u_chromaticIntensity;
         
         // Colors
         uniform vec3 u_glowColorA;
@@ -550,7 +567,6 @@
             // Bang Offset
             vec2 bang_offset = vec2(0.0);
             float bang_d = 0.0;
-            float bang_d_r = 0.0, bang_d_g = 0.0, bang_d_b = 0.0;
             
             if (t >= 1.0) {
                 float aT = t - 1.0;
@@ -561,44 +577,29 @@
                 
                 vec2 uv_bang = vec2(uv2.x, uv2.y);
                 vec2 uv_bang_origin = vec2(uv_bang.x, uv_bang.y - uv_y_dynamic_island_offset);
-                float L = length(uv_bang_origin);
-                
-                bang_d = (aT * 0.16) / L;
+                bang_d = (aT * 0.16) / length(uv_bang_origin);
                 bang_d = smoothstep(0.09, 0.05, bang_d) * smoothstep(0.04, 0.07, bang_d) * (uv_w.y + 0.05);
                 bang_offset = vec2(-8.0 * bang_d * uv2.x, -4.0 * bang_d * (uv2.y - 0.4)) * 0.1;
                 
-                float bang_d2 = ((aT - 0.085) * 0.14) / L;
+                float bang_d2 = ((aT - 0.085) * 0.14) / length(uv_bang_origin);
                 bang_d2 = smoothstep(0.09, 0.05, bang_d2) * smoothstep(0.04, 0.07, bang_d2) * (uv_w.y + 0.05);
                 bang_offset += vec2(-8.0 * bang_d2 * uv2.x, -4.0 * bang_d2 * (uv2.y - 0.4)) * -0.02;
-                
-                // === Spectral Dispersion: shift aT for R/G/B independently ===
-                float shiftAmt = 0.008 * u_chromaticIntensity;
-                
-                float bang_d_r_val = ((aT + shiftAmt) * 0.16) / L;
-                bang_d_r = smoothstep(0.09, 0.05, bang_d_r_val) * smoothstep(0.04, 0.07, bang_d_r_val) * (uv_w.y + 0.05);
-                
-                float bang_d_g_val = (aT * 0.16) / L;
-                bang_d_g = smoothstep(0.09, 0.05, bang_d_g_val) * smoothstep(0.04, 0.07, bang_d_g_val) * (uv_w.y + 0.05);
-                
-                float bang_d_b_val = ((aT - shiftAmt) * 0.16) / L;
-                bang_d_b = smoothstep(0.09, 0.05, bang_d_b_val) * smoothstep(0.04, 0.07, bang_d_b_val) * (uv_w.y + 0.05);
             }
             
             vec2 uv_stretch_bang = uv_stretch + bang_offset * u_bangIntensity;
-            vec4 baseTex = sampleTex(uv_stretch_bang, flipY);
-            vec3 finalRGB = baseTex.rgb;
+            color = sampleTex(uv_stretch_bang, flipY);
             
-            vec2 uv_mod = uv_w - 0.5;
-            uv_mod.x *= viewSize.x / viewSize.y;
-            uv_mod.x += x_offset;
+            // Add blast glow with custom color and chromatic aberration
+            vec3 bangGlow = u_bangColor * bang_d * 500.0 * smoothstep(1.05, 1.1, t);
             
-            // Blast glow with spectral dispersion (per-channel bang_d)
-            vec3 spectralBang = vec3(bang_d_r, bang_d_g, bang_d_b);
-            vec3 bangGlow = u_bangColor * spectralBang * 400.0 * smoothstep(1.05, 1.1, t);
-            // Use mix instead of additive to prevent overexposure
-            finalRGB = mix(finalRGB, min(finalRGB + bangGlow * u_bangIntensity, vec3(1.0)), 0.85);
+            // Chromatic aberration at shockwave edge
+            float chromatic = bang_d * 0.003;
+            color.r += sampleTex(uv_stretch_bang + vec2(chromatic, 0.0), flipY).r * bang_d * 50.0;
+            color.b += sampleTex(uv_stretch_bang - vec2(chromatic, 0.0), flipY).b * bang_d * 50.0;
             
-            // Blur effect
+            color += vec4(bangGlow * u_bangIntensity, 0.0);
+            
+            // Blur
             float Pi = 6.28318530718 * 2.0;
             float Directions = 60.0;
             float Quality = 10.0;
@@ -607,15 +608,19 @@
             Radius += bang_d * 0.05;
             Radius *= u_blurIntensity;
             
-            vec3 blurRGB = vec3(0.0);
+            vec4 blurColor = vec4(0.0);
             for(float d = 0.0; d < Pi; d += Pi / Directions) {
                 for(float i = 1.0 / Quality; i <= 1.0; i += 1.0 / Quality) {
                     vec2 blurPos = uv_stretch_bang + vec2(cos(d), sin(d)) * Radius * i;
-                    blurRGB += sampleTex(blurPos, flipY).rgb;
+                    blurColor += sampleTex(blurPos, flipY);
                 }
             }
-            finalRGB += blurRGB;
-            finalRGB /= (Quality * Directions + 1.0);
+            color += blurColor;
+            color /= (Quality * Directions + 1.0);
+            
+            vec2 uv_mod = uv_w - 0.5;
+            uv_mod.x *= viewSize.x / viewSize.y;
+            uv_mod.x += x_offset; // Replaced -0.1
             
             // Yellow blob (gradient flight glow)
             vec2 lighten_uv = vec2(uv_mod.x * 0.65, uv_mod.y - t + 0.5);
@@ -624,8 +629,7 @@
             d_val *= t_smooth;
             
             vec3 glowColor = mix(u_glowColorA, u_glowColorB, smoothstep(0.0, 1.0, t));
-            // Use mix instead of additive to prevent overexposure
-            finalRGB = mix(finalRGB, glowColor, d_val * u_yellowIntensity * 0.5);
+            color = color + vec4(color.rgb * d_val * glowColor, 1.0) * u_yellowIntensity;
             
             // White blob (Center highlight spot)
             vec2 lighten2_uv = vec2(uv_mod.x * 0.4, uv_mod.y - uv_y_dynamic_island_offset);
@@ -634,22 +638,22 @@
             d2 *= t2_smooth;
             d2 *= smoothstep(1.13, 1.0, t);
             
-            finalRGB = finalRGB * (1.0 - d2 * u_whiteIntensity) + u_spotColor * d2 * u_whiteIntensity;
+            color = vec4(color.rgb * (1.0 - d2 * u_whiteIntensity), 1.0) 
+                  + vec4(u_spotColor * d2 * u_whiteIntensity, 1.0);
             
             // ============== END APPLE ORIGINAL MATH ============== //
             
-            // Clamp and output fixed alpha
-            fragColor = vec4(clamp(finalRGB, 0.0, 1.0), 1.0);
+            fragColor = color;
         }
     </script>
 
     <!-- App Logic -->
     <script>
         const canvas = document.getElementById('glcanvas');
-        const gl = canvas.getContext('webgl2', { premultipliedAlpha: false });
+        const gl = canvas.getContext('webgl2');
         if (!gl) alert("浏览器不支持 WebGL 2.0");
         // 强制 3 倍物理分辨率 (1125 x 2436)
-        const DPR = 3; 
+        const DPR = 3;
         canvas.width = 375 * DPR;
         canvas.height = 812 * DPR;
         gl.viewport(0, 0, canvas.width, canvas.height);
@@ -674,8 +678,8 @@
         const vao = gl.createVertexArray();
         gl.bindVertexArray(vao);
         const floatData = new Float32Array([
-            -1, -1, 0, 0,  1, -1, 1, 0,
-            -1,  1, 0, 1,  1,  1, 1, 1
+            -1, -1, 0, 0, 1, -1, 1, 0,
+            -1, 1, 0, 1, 1, 1, 1, 1
         ]);
         const buffer = gl.createBuffer();
         gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
@@ -690,13 +694,12 @@
         const uniforms = {
             t: gl.getUniformLocation(program, "u_t"),
             viewSize: gl.getUniformLocation(program, "u_viewSize"),
-            focalPoint: gl.getUniformLocation(program, "u_focalPoint"), 
+            focalPoint: gl.getUniformLocation(program, "u_focalPoint"),
             blurInt: gl.getUniformLocation(program, "u_blurIntensity"),
             bangInt: gl.getUniformLocation(program, "u_bangIntensity"),
             yellowInt: gl.getUniformLocation(program, "u_yellowIntensity"),
             whiteInt: gl.getUniformLocation(program, "u_whiteIntensity"),
-            chromaticInt: gl.getUniformLocation(program, "u_chromaticIntensity"),
-            
+
             glowColorA: gl.getUniformLocation(program, "u_glowColorA"),
             glowColorB: gl.getUniformLocation(program, "u_glowColorB"),
             spotColor: gl.getUniformLocation(program, "u_spotColor"),
@@ -714,10 +717,10 @@
         let mediaRecorder = null;
         let recordedChunks = [];
         let params = {
-            speed: 1.0,
+            speed: 1.3,
             offsetX: 0.5,
             offsetY: 0.96,
-            blur: 1.0, bang: 1.0, yellow: 1.0, white: 1.0, chromatic: 1.0,
+            blur: 1.0, bang: 1.0, yellow: 1.0, white: 1.0,
             glowColorA: '#FFCC00',
             glowColorB: '#FF3300',
             spotColor: '#FFFFFF',
@@ -736,8 +739,7 @@
             gl.uniform1f(uniforms.bangInt, params.bang);
             gl.uniform1f(uniforms.yellowInt, params.yellow);
             gl.uniform1f(uniforms.whiteInt, params.white);
-            gl.uniform1f(uniforms.chromaticInt, params.chromatic);
-            
+
             const gA = hexToRgb(params.glowColorA);
             gl.uniform3f(uniforms.glowColorA, gA[0], gA[1], gA[2]);
             const gB = hexToRgb(params.glowColorB);
@@ -757,7 +759,7 @@
         function animate() {
             if (!isPlaying) return;
             t += 0.016 * 1.0 / 0.01 * 0.01 * params.speed * 0.6;
-            
+
             // Auto stop recording after one full cycle
             if (t >= 2.0) {
                 t = t % 2.0;
@@ -790,7 +792,7 @@
             tempCanvas.width = 375 * DPR;
             tempCanvas.height = 812 * DPR;
             const ctx = tempCanvas.getContext('2d');
-            
+
             const targetRatio = tempCanvas.width / tempCanvas.height;
             const imgRatio = imgSource.width / imgSource.height;
             let drawW = tempCanvas.width, drawH = tempCanvas.height;
@@ -802,23 +804,23 @@
                 drawH = tempCanvas.width / imgRatio;
                 offY = (tempCanvas.height - drawH) / 2;
             }
-            
+
             ctx.fillStyle = '#1a1a2e';
-            ctx.fillRect(0,0, tempCanvas.width, tempCanvas.height);
+            ctx.fillRect(0, 0, tempCanvas.width, tempCanvas.height);
             // Flip vertically: WebGL textures have Y=0 at bottom, Canvas has Y=0 at top
             ctx.save();
             ctx.translate(0, tempCanvas.height);
             ctx.scale(1, -1);
             ctx.drawImage(imgSource, offX, -offY, drawW, drawH);
             ctx.restore();
-            
+
             gl.bindTexture(gl.TEXTURE_2D, mainTexture);
             gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tempCanvas);
             gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
             gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
             gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
             gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-            
+
             if (!isPlaying) drawScene(t);
         }
 
@@ -826,22 +828,22 @@
             const tempCanvas = document.createElement('canvas');
             tempCanvas.width = 375; tempCanvas.height = 812;
             const ctx = tempCanvas.getContext('2d');
-            const g = ctx.createLinearGradient(0,0,375,812);
+            const g = ctx.createLinearGradient(0, 0, 375, 812);
             g.addColorStop(0, '#5D2B8A'); g.addColorStop(0.5, '#266498'); g.addColorStop(1, '#1A1A2E');
-            ctx.fillStyle = g; ctx.fillRect(0,0,375,812);
+            ctx.fillStyle = g; ctx.fillRect(0, 0, 375, 812);
             ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
-            for(let row=0; row<5; row++) {
-                for(let col=0; col<4; col++) {
+            for (let row = 0; row < 5; row++) {
+                for (let col = 0; col < 4; col++) {
                     ctx.beginPath();
-                    ctx.roundRect(25 + col*85, 120 + row*100, 60, 60, 14);
+                    ctx.roundRect(25 + col * 85, 120 + row * 100, 60, 60, 14);
                     ctx.fill();
                 }
             }
             ctx.fillStyle = 'rgba(255, 255, 255, 0.15)';
-            ctx.beginPath(); ctx.roundRect(15,710,345,80,25); ctx.fill();
+            ctx.beginPath(); ctx.roundRect(15, 710, 345, 80, 25); ctx.fill();
             ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
-            for(let col=0; col<4; col++) {
-                ctx.beginPath(); ctx.roundRect(25 + col*85, 720, 60,60, 14); ctx.fill();
+            for (let col = 0; col < 4; col++) {
+                ctx.beginPath(); ctx.roundRect(25 + col * 85, 720, 60, 60, 14); ctx.fill();
             }
             applyImageToTexture(tempCanvas);
         }
@@ -849,7 +851,7 @@
 
         const syncLabel = (id, paramKey) => {
             document.getElementById(id).value = params[paramKey];
-            document.getElementById(id+'Val').innerText = params[paramKey].toFixed(2) + (id=='speed'?'x':'');
+            document.getElementById(id + 'Val').innerText = params[paramKey].toFixed(2) + (id == 'speed' ? 'x' : '');
         };
 
         const bindSlider = (id, paramKey) => {
@@ -862,7 +864,7 @@
             });
         };
 
-        ['speed', 'offsetX', 'offsetY', 'blur', 'bang', 'yellow', 'white', 'chromatic'].forEach(k => bindSlider(k, k));
+        ['speed', 'offsetX', 'offsetY', 'blur', 'bang', 'yellow', 'white'].forEach(k => bindSlider(k, k));
 
         // Binding Color Pickers
         const colorIds = ['glowColorA', 'glowColorB', 'spotColor', 'bangColor'];
@@ -877,15 +879,15 @@
         // Video Recording Logic
         function startRecording() {
             if (isRecording) return;
-            
+
             const stream = canvas.captureStream(60); // 60 FPS
-            
+
             // 极致画质配置: 50 Mbps 码率
-            const options = { 
+            const options = {
                 mimeType: 'video/webm; codecs=vp9',
-                videoBitsPerSecond: 50000000 
+                videoBitsPerSecond: 50000000
             };
-            
+
             try {
                 mediaRecorder = new MediaRecorder(stream, options);
             } catch (e) {
@@ -897,13 +899,13 @@
                     mediaRecorder = new MediaRecorder(stream);
                 }
             }
-            
+
             recordedChunks = [];
-            
+
             mediaRecorder.ondataavailable = (e) => {
                 if (e.data.size > 0) recordedChunks.push(e.data);
             };
-            
+
             mediaRecorder.onstop = () => {
                 const blob = new Blob(recordedChunks, { type: 'video/webm' });
                 const url = URL.createObjectURL(blob);
@@ -917,20 +919,20 @@
                     document.body.removeChild(a);
                     window.URL.revokeObjectURL(url);
                 }, 100);
-                
+
                 const recBtn = document.getElementById('recordBtn');
                 recBtn.classList.remove('recording');
                 recBtn.innerText = '⏺ 录制';
                 isRecording = false;
             };
-            
+
             mediaRecorder.start();
             isRecording = true;
-            
+
             const recBtn = document.getElementById('recordBtn');
             recBtn.classList.add('recording');
             recBtn.innerText = '录制中...';
-            
+
             // Reset to beginning and play
             t = 0.0;
             if (!isPlaying) togglePlay();
@@ -947,31 +949,9 @@
             else startRecording();
         });
 
-        // Screenshot Logic
-        document.getElementById('shotBtn').addEventListener('click', () => {
-            if (isPlaying) togglePlay(); // 自动暂停，方便抓拍
-            
-            // 确保渲染最新一帧数据到 canvas buffer 中
-            drawScene(t); 
-            
-            canvas.toBlob((blob) => {
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.style.display = 'none';
-                a.href = url;
-                a.download = `airdrop_shot_${Date.now()}.png`;
-                document.body.appendChild(a);
-                a.click();
-                setTimeout(() => {
-                    document.body.removeChild(a);
-                    window.URL.revokeObjectURL(url);
-                }, 100);
-            }, 'image/png');
-        });
-
         document.getElementById('playBtn').addEventListener('click', togglePlay);
         canvas.addEventListener('click', togglePlay);
-        
+
         document.getElementById('resetBtn').addEventListener('click', () => {
             t = 0.0;
             drawScene(t);
@@ -980,19 +960,19 @@
         });
 
         document.getElementById('defaultBtn').addEventListener('click', () => {
-            params = { 
-                speed: 1.0, offsetX: 0.5, offsetY: 0.96, blur: 1.0, bang: 1.0, yellow: 1.0, white: 1.0, chromatic: 1.0,
+            params = {
+                speed: 1.3, offsetX: 0.5, offsetY: 0.96, blur: 1.0, bang: 1.0, yellow: 1.0, white: 1.0,
                 glowColorA: '#FFCC00', glowColorB: '#FF3300', spotColor: '#FFFFFF', bangColor: '#FFFFFF'
             };
-            ['speed', 'offsetX', 'offsetY', 'blur', 'bang', 'yellow', 'white', 'chromatic'].forEach(k => syncLabel(k, k));
+            ['speed', 'offsetX', 'offsetY', 'blur', 'bang', 'yellow', 'white'].forEach(k => syncLabel(k, k));
             colorIds.forEach(id => document.getElementById(id).value = params[id]);
             document.querySelectorAll('.grid-btn').forEach(b => b.classList.remove('active'));
             document.getElementById('btn-default').classList.add('active');
-            
+
             // 恢复背景图片和上传控件
             document.getElementById('imageUpload').value = '';
             createGradientTexture();
-            
+
             if (isRecording) stopRecording();
             if (!isPlaying) drawScene(t);
         });
@@ -1016,7 +996,7 @@
             btn.addEventListener('click', (e) => {
                 gridBtns.forEach(b => b.classList.remove('active'));
                 btn.classList.add('active');
-                
+
                 params.offsetX = parseFloat(btn.dataset.x);
                 params.offsetY = parseFloat(btn.dataset.y);
                 syncLabel('offsetX', 'offsetX');
@@ -1028,13 +1008,13 @@
 
         function updateGridActiveState() {
             gridBtns.forEach(b => b.classList.remove('active'));
-            const matching = Array.from(gridBtns).find(b => 
-                Math.abs(parseFloat(b.dataset.x) - params.offsetX) < 0.01 && 
+            const matching = Array.from(gridBtns).find(b =>
+                Math.abs(parseFloat(b.dataset.x) - params.offsetX) < 0.01 &&
                 Math.abs(parseFloat(b.dataset.y) - params.offsetY) < 0.01
             );
             if (matching) matching.classList.add('active');
         }
-        
+
         // Image Upload
         document.getElementById('imageUpload').addEventListener('change', (e) => {
             const file = e.target.files[0];
@@ -1050,4 +1030,5 @@
 
     </script>
 </body>
+
 </html>
