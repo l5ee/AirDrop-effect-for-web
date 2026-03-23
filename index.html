@@ -445,6 +445,14 @@
             <input type="range" id="bang" min="0.0" max="3.0" step="0.1" value="1.0">
         </div>
 
+        <div class="control-group">
+            <div class="control-header">
+                <span>冲击波边缘色散强度</span>
+                <span id="chromaticVal">1.0</span>
+            </div>
+            <input type="range" id="chromatic" min="0.0" max="3.0" step="0.1" value="1.0">
+        </div>
+
         <div class="buttons-row">
             <button id="playBtn" class="primary">▶ 播放</button>
             <button id="recordBtn" class="danger">⏺ 录像</button>
@@ -486,6 +494,7 @@
         uniform float u_bangIntensity;
         uniform float u_yellowIntensity;
         uniform float u_whiteIntensity;
+        uniform float u_chromaticIntensity;
         
         // Colors
         uniform vec3 u_glowColorA;
@@ -561,19 +570,34 @@
             }
             
             vec2 uv_stretch_bang = uv_stretch + bang_offset * u_bangIntensity;
-            color = sampleTex(uv_stretch_bang, flipY);
+            vec4 baseTex = sampleTex(uv_stretch_bang, flipY);
+            vec3 finalRGB = baseTex.rgb;
             
-            // Add blast glow with custom color and chromatic aberration
+            vec2 uv_mod = uv_w - 0.5;
+            uv_mod.x *= viewSize.x / viewSize.y;
+            uv_mod.x += x_offset; // Replaced -0.1
+            
+            // Chromatic aberration at shockwave edge (Radial Shift)
+            if (bang_d > 0.0 && u_chromaticIntensity > 0.0) {
+                // Direction from focal point outwards
+                vec2 dir = normalize(uv_mod);
+                float chromaticDist = bang_d * 0.02 * u_chromaticIntensity;
+                
+                // Sample shifted red and blue channels
+                float r_shift = sampleTex(uv_stretch_bang + dir * chromaticDist, flipY).r;
+                float b_shift = sampleTex(uv_stretch_bang - dir * chromaticDist, flipY).b;
+                
+                // Mix them into the final RGB based on bang_d intensity
+                float mixFactor = smoothstep(0.0, 0.1, bang_d) * u_chromaticIntensity;
+                finalRGB.r = mix(finalRGB.r, r_shift, mixFactor);
+                finalRGB.b = mix(finalRGB.b, b_shift, mixFactor);
+            }
+            
+            // Blast glow (Additive)
             vec3 bangGlow = u_bangColor * bang_d * 500.0 * smoothstep(1.05, 1.1, t);
+            finalRGB += bangGlow * u_bangIntensity;
             
-            // Chromatic aberration at shockwave edge
-            float chromatic = bang_d * 0.003;
-            color.r += sampleTex(uv_stretch_bang + vec2(chromatic, 0.0), flipY).r * bang_d * 50.0;
-            color.b += sampleTex(uv_stretch_bang - vec2(chromatic, 0.0), flipY).b * bang_d * 50.0;
-            
-            color += vec4(bangGlow * u_bangIntensity, 0.0);
-            
-            // Blur
+            // Blur effect
             float Pi = 6.28318530718 * 2.0;
             float Directions = 60.0;
             float Quality = 10.0;
@@ -582,19 +606,15 @@
             Radius += bang_d * 0.05;
             Radius *= u_blurIntensity;
             
-            vec4 blurColor = vec4(0.0);
+            vec3 blurRGB = vec3(0.0);
             for(float d = 0.0; d < Pi; d += Pi / Directions) {
                 for(float i = 1.0 / Quality; i <= 1.0; i += 1.0 / Quality) {
                     vec2 blurPos = uv_stretch_bang + vec2(cos(d), sin(d)) * Radius * i;
-                    blurColor += sampleTex(blurPos, flipY);
+                    blurRGB += sampleTex(blurPos, flipY).rgb;
                 }
             }
-            color += blurColor;
-            color /= (Quality * Directions + 1.0);
-            
-            vec2 uv_mod = uv_w - 0.5;
-            uv_mod.x *= viewSize.x / viewSize.y;
-            uv_mod.x += x_offset; // Replaced -0.1
+            finalRGB += blurRGB;
+            finalRGB /= (Quality * Directions + 1.0);
             
             // Yellow blob (gradient flight glow)
             vec2 lighten_uv = vec2(uv_mod.x * 0.65, uv_mod.y - t + 0.5);
@@ -603,7 +623,8 @@
             d_val *= t_smooth;
             
             vec3 glowColor = mix(u_glowColorA, u_glowColorB, smoothstep(0.0, 1.0, t));
-            color = color + vec4(color.rgb * d_val * glowColor, 1.0) * u_yellowIntensity;
+            // Additive flight glow to avoid destroying dark/light logic
+            finalRGB += d_val * glowColor * u_yellowIntensity;
             
             // White blob (Center highlight spot)
             vec2 lighten2_uv = vec2(uv_mod.x * 0.4, uv_mod.y - uv_y_dynamic_island_offset);
@@ -612,12 +633,13 @@
             d2 *= t2_smooth;
             d2 *= smoothstep(1.13, 1.0, t);
             
-            color = vec4(color.rgb * (1.0 - d2 * u_whiteIntensity), 1.0) 
-                  + vec4(u_spotColor * d2 * u_whiteIntensity, 1.0);
+            // Mix final spot light linearly with preserving .rgb logic
+            finalRGB = finalRGB * (1.0 - d2 * u_whiteIntensity) + u_spotColor * d2 * u_whiteIntensity;
             
             // ============== END APPLE ORIGINAL MATH ============== //
             
-            fragColor = color;
+            // Clamp and output fixed alpha
+            fragColor = vec4(clamp(finalRGB, 0.0, 1.0), 1.0);
         }
     </script>
 
@@ -673,6 +695,7 @@
             bangInt: gl.getUniformLocation(program, "u_bangIntensity"),
             yellowInt: gl.getUniformLocation(program, "u_yellowIntensity"),
             whiteInt: gl.getUniformLocation(program, "u_whiteIntensity"),
+            chromaticInt: gl.getUniformLocation(program, "u_chromaticIntensity"),
             
             glowColorA: gl.getUniformLocation(program, "u_glowColorA"),
             glowColorB: gl.getUniformLocation(program, "u_glowColorB"),
@@ -694,7 +717,7 @@
             speed: 1.0,
             offsetX: 0.5,
             offsetY: 0.96,
-            blur: 1.0, bang: 1.0, yellow: 1.0, white: 1.0,
+            blur: 1.0, bang: 1.0, yellow: 1.0, white: 1.0, chromatic: 1.0,
             glowColorA: '#FFCC00',
             glowColorB: '#FF3300',
             spotColor: '#FFFFFF',
@@ -713,6 +736,7 @@
             gl.uniform1f(uniforms.bangInt, params.bang);
             gl.uniform1f(uniforms.yellowInt, params.yellow);
             gl.uniform1f(uniforms.whiteInt, params.white);
+            gl.uniform1f(uniforms.chromaticInt, params.chromatic);
             
             const gA = hexToRgb(params.glowColorA);
             gl.uniform3f(uniforms.glowColorA, gA[0], gA[1], gA[2]);
@@ -838,7 +862,7 @@
             });
         };
 
-        ['speed', 'offsetX', 'offsetY', 'blur', 'bang', 'yellow', 'white'].forEach(k => bindSlider(k, k));
+        ['speed', 'offsetX', 'offsetY', 'blur', 'bang', 'yellow', 'white', 'chromatic'].forEach(k => bindSlider(k, k));
 
         // Binding Color Pickers
         const colorIds = ['glowColorA', 'glowColorB', 'spotColor', 'bangColor'];
@@ -957,10 +981,10 @@
 
         document.getElementById('defaultBtn').addEventListener('click', () => {
             params = { 
-                speed: 1.0, offsetX: 0.5, offsetY: 0.96, blur: 1.0, bang: 1.0, yellow: 1.0, white: 1.0,
+                speed: 1.0, offsetX: 0.5, offsetY: 0.96, blur: 1.0, bang: 1.0, yellow: 1.0, white: 1.0, chromatic: 1.0,
                 glowColorA: '#FFCC00', glowColorB: '#FF3300', spotColor: '#FFFFFF', bangColor: '#FFFFFF'
             };
-            ['speed', 'offsetX', 'offsetY', 'blur', 'bang', 'yellow', 'white'].forEach(k => syncLabel(k, k));
+            ['speed', 'offsetX', 'offsetY', 'blur', 'bang', 'yellow', 'white', 'chromatic'].forEach(k => syncLabel(k, k));
             colorIds.forEach(id => document.getElementById(id).value = params[id]);
             document.querySelectorAll('.grid-btn').forEach(b => b.classList.remove('active'));
             document.getElementById('btn-default').classList.add('active');
