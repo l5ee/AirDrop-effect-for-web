@@ -577,20 +577,25 @@
             uv_mod.x *= viewSize.x / viewSize.y;
             uv_mod.x += x_offset; // Replaced -0.1
             
-            // Chromatic aberration at shockwave edge (Radial Shift)
+            // Chromatic aberration at shockwave edge (Radial Spectral Dispersion)
             if (bang_d > 0.0 && u_chromaticIntensity > 0.0) {
                 // Direction from focal point outwards
                 vec2 dir = normalize(uv_mod);
-                float chromaticDist = bang_d * 0.02 * u_chromaticIntensity;
                 
-                // Sample shifted red and blue channels
-                float r_shift = sampleTex(uv_stretch_bang + dir * chromaticDist, flipY).r;
-                float b_shift = sampleTex(uv_stretch_bang - dir * chromaticDist, flipY).b;
+                // Base shift distance: much larger coefficient for visible spectral separation
+                float baseShift = bang_d * 0.08 * u_chromaticIntensity;
                 
-                // Mix them into the final RGB based on bang_d intensity
-                float mixFactor = smoothstep(0.0, 0.1, bang_d) * u_chromaticIntensity;
-                finalRGB.r = mix(finalRGB.r, r_shift, mixFactor);
-                finalRGB.b = mix(finalRGB.b, b_shift, mixFactor);
+                // Precise narrow edge mask: only visible exactly at the blast wave's sharp outer edge
+                // Fades in quickly from inner side, fades out quickly towards outer side
+                float edgeMask = smoothstep(0.01, 0.03, bang_d) * smoothstep(0.12, 0.06, bang_d);
+                
+                // Sample shifted channels: Red pushes outwards, Green halfway, Blue is untouched base
+                float r_val = sampleTex(uv_stretch_bang + dir * baseShift, flipY).r;
+                float g_val = sampleTex(uv_stretch_bang + dir * baseShift * 0.5, flipY).g;
+                
+                // Apply the spectral shift only at the thin edge mask
+                finalRGB.r = mix(finalRGB.r, r_val, edgeMask);
+                finalRGB.g = mix(finalRGB.g, g_val, edgeMask);
             }
             
             // Blast glow (Additive)
@@ -646,7 +651,7 @@
     <!-- App Logic -->
     <script>
         const canvas = document.getElementById('glcanvas');
-        const gl = canvas.getContext('webgl2');
+        const gl = canvas.getContext('webgl2', { premultipliedAlpha: false });
         if (!gl) alert("浏览器不支持 WebGL 2.0");
         // 强制 3 倍物理分辨率 (1125 x 2436)
         const DPR = 3; 
